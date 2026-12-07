@@ -1,0 +1,71 @@
+name: Swift Build Action
+description: A GitHub Action to build a Swift package or an Xcode project on a macOS runner
+
+inputs:
+  working-directory:
+    description: "Directory with Package.swift or the Xcode project"
+    required: false
+    default: "."
+  configuration:
+    description: "Build configuration, release or debug"
+    required: false
+    default: "release"
+  products:
+    description: "Space-separated SwiftPM products to build. Empty builds every product"
+    required: false
+    default: ""
+  xcode-project:
+    description: "Xcode project to build with xcodebuild in place of swift build"
+    required: false
+    default: ""
+  xcode-scheme:
+    description: "Scheme of xcode-project"
+    required: false
+    default: ""
+  artifact-name:
+    description: "Name of the uploaded build artifact"
+    required: false
+    default: "swift-build"
+
+runs:
+  using: composite
+  steps:
+    - name: "Build"
+      id: build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        CONFIGURATION: ${{ inputs.configuration }}
+        PRODUCTS: ${{ inputs.products }}
+        XCODE_PROJECT: ${{ inputs.xcode-project }}
+        XCODE_SCHEME: ${{ inputs.xcode-scheme }}
+        OUTPUT_DIR: ${{ runner.temp }}/${{ inputs.artifact-name }}
+      run: |
+        start=$(date +%s)
+        "$GITHUB_ACTION_PATH/scripts/build.sh"
+        echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+
+    - name: "Report build"
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: |
+        echo "## Swift build" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Metric | Value |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Result | ${{ steps.build.outcome }} |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Seconds | ${{ steps.build.outputs.seconds }} |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Swift | $(swift --version 2>&1 | head -1) |" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: "Pack build output"
+      shell: bash
+      env:
+        OUTPUT_DIR: ${{ runner.temp }}/${{ inputs.artifact-name }}
+        ARCHIVE: ${{ runner.temp }}/${{ inputs.artifact-name }}.tar
+      run: tar -cf "$ARCHIVE" -C "$OUTPUT_DIR" .
+
+    - name: "Upload build artifact"
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/${{ inputs.artifact-name }}.tar
+        if-no-files-found: error
