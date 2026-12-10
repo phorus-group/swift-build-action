@@ -32,7 +32,7 @@ result.
 - uses: phorus-group/swift-build-action@main
   with:
     working-directory: app
-    products: HighballApp
+    products: MyApp
 ```
 
 ## Inputs
