@@ -9,22 +9,11 @@ result.
 
 ## Table of contents
 
-- [What this action does](#what-this-action-does)
 - [Usage](#usage)
 - [Inputs](#inputs)
 - [Building and contributing](#building-and-contributing)
 
 ---
-
-## What this action does
-
-- Without `xcode-project`, runs `swift build -c <configuration>` for each product of `products`, or
-  for the whole package, and copies the executables and resource bundles of the build to the
-  output.
-- With `xcode-project`, runs `xcodebuild` with the scheme of `xcode-scheme` and code signing off,
-  and copies the built `.app` to the output. Signing is the job of `mac-sign-action`.
-- Writes the result, the build time and the Swift version to the step summary.
-- Packs the output into `<artifact-name>.tar`, which keeps the file modes, and uploads it.
 
 ## Usage
 
@@ -48,7 +37,7 @@ result.
 
 ## Building and contributing
 
-`tests/run.sh` runs the build script on the fixture package in `tests/fixture`.
+Run the tests with `tests/run.sh`.
 
 ## Authors and acknowledgment
 
